@@ -1,14 +1,3 @@
-"""Download Scryfall Oracle Cards bulk data and build the slim card index.
-
-Run once (and again whenever you want fresh card data):
-
-    python download_data.py
-
-As of July 2026, Scryfall serves bulk data as gzipped JSONL (one JSON object
-per line) via the jsonl_download_uri property — the old download_uri / plain
-JSON array format was retired. This script handles the new format and falls
-back gracefully if it ever gets the old one.
-"""
 import gzip
 import json
 from pathlib import Path
@@ -61,11 +50,7 @@ def download_bulk_file(uri):
 
 
 def iter_cards(path):
-    """Yield card objects from the bulk file.
 
-    Handles: gzipped JSONL (current format), plain JSONL, and the legacy
-    plain JSON array — so the script keeps working whichever one arrives.
-    """
     try:
         f = gzip.open(path, "rt", encoding="utf-8")
         first = f.readline()
@@ -75,12 +60,10 @@ def iter_cards(path):
 
     with f:
         if first.lstrip().startswith("["):
-            # Legacy format: one big JSON array.
             rest = f.read()
             for card in json.loads(first + rest):
                 yield card
         else:
-            # JSONL: one card object per line.
             for line in [first] + f.readlines():
                 line = line.strip().rstrip(",")
                 if line and line not in ("[", "]"):

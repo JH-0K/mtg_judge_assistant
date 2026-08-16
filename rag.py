@@ -1,14 +1,3 @@
-"""RAG pipeline: load documents, chunk them, retrieve context, generate answers.
-
-Follows the structure from class (Campus Assistant): word-based chunking with
-overlap, Top-k retrieval from ChromaDB, and a grounded prompt sent to Ollama.
-
-Domain additions for the MTG Judge Assistant:
-  * each chunk's metadata records the Comprehensive Rules numbers it contains,
-    so answers can cite rules and the UI can show real sources
-  * [[Card Name]] references are resolved against Scryfall bulk data and the
-    card's Oracle text is added to the context
-"""
 import re
 from pathlib import Path
 
@@ -20,10 +9,9 @@ import embed
 
 OLLAMA_MODEL = "llama3.1:8b"
 TEMPERATURE = 0.2
-NUM_CTX = 8192             # Ollama's default context is small; retrieved chunks need room
+NUM_CTX = 8192             
 NUMBER_OF_RESULTS = 5
-MAX_HISTORY_MESSAGES = 12  # sliding window: raw recent turns kept for multi-turn context
-
+MAX_HISTORY_MESSAGES = 12  
 SUMMARIZE_PROMPT = """You maintain a running memory note for a Magic: The Gathering rules \
 assistant. Summarize the conversation turns below into a short factual note (under 120 words) \
 that preserves: which cards and scenarios were discussed, what rulings were given (with rule \
@@ -101,7 +89,6 @@ vaguer wording; the numbers are what retrieval and the final answer depend on.
 Output ONLY the rewritten question, nothing else."""
 
 
-# --- Load Documents ---------------------------------------------------------
 def load_documents():
     """Load the Comprehensive Rules TXT into memory.
 
@@ -122,7 +109,6 @@ def load_documents():
     return "\n".join(lines)
 
 
-# --- Split into Chunks ------------------------------------------------------
 def split_text_into_chunks(text, chunk_size=300, overlap=50):
     """Word-based chunking with overlap (same approach as class)."""
     words = text.split()
@@ -228,7 +214,6 @@ def split_text_by_rule(text):
         if match:
             letter = match.group(3)
             if letter:
-                # Subrule — stays inside the current rule's chunk.
                 current_lines.append(stripped)
             else:
                 flush_rule()
@@ -237,7 +222,6 @@ def split_text_by_rule(text):
             flush_rule()
             current_section = stripped
         elif stripped and current_lines:
-            # Continuation line (examples, wrapped text).
             current_lines.append(stripped)
 
     flush_rule()
@@ -245,7 +229,6 @@ def split_text_by_rule(text):
     return chunks
 
 
-# --- Build the database -----------------------------------------------------
 def build_rules_database(chunk_size=300, overlap=50):
     """Full ingestion pipeline: load → chunk → embed → store in ChromaDB."""
     text = load_documents()
@@ -255,7 +238,6 @@ def build_rules_database(chunk_size=300, overlap=50):
     return collection.count()
 
 
-# --- Retrieve Top-k Chunks --------------------------------------------------
 def retrieve_context(question, number_of_results=NUMBER_OF_RESULTS):
     """Embed the question and return the most relevant chunks."""
     question_embedding = embed.embed_question(question)
@@ -310,7 +292,6 @@ def expand_with_neighbors(documents, metadatas, distances):
     return out_documents, out_metadatas, out_distances
 
 
-# --- Build the Prompt + Query Ollama ----------------------------------------
 def estimate_tokens(text):
     """Rough token estimate (words x 1.3), for context-budget tracking."""
     return int(len(text.split()) * 1.3)
@@ -397,7 +378,6 @@ def rewrite_query(question, card_text="", history=None):
     except Exception:
         return question
 
-    # Sanity guard: a rewrite that is empty or suspiciously long gets ignored.
     if not rewritten or len(rewritten) > len(question) * 4 + 500:
         return question
     return rewritten
@@ -411,8 +391,7 @@ def generate_answer(question, history=None, memory_summary="",
     memory_summary: compressed note covering turns older than the window.
     Returns a dict with the answer plus everything needed for source display.
     """
-    # Card oracle text uses the same wording as the rules, so adding it to
-    # the retrieval query pulls in the right mechanics.
+    
     referenced_cards, missing_cards = cards.extract_referenced(question)
     card_text = "\n\n".join(cards.format_card(c) for c in referenced_cards)
 

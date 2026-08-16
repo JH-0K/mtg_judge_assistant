@@ -1,10 +1,3 @@
-"""Embedding utilities.
-
-Uses the same sentence embedding model as class (all-MiniLM-L6-v2 via
-sentence-transformers). The model is loaded lazily and cached so the
-Streamlit app doesn't reload it on every rerun.
-"""
-
 EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 
 _model = None

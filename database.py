@@ -1,8 +1,3 @@
-"""ChromaDB helper.
-
-Stores rule chunks + embeddings + metadata in a persistent collection so
-the database is built once and reused across app launches.
-"""
 from pathlib import Path
 
 import chromadb
@@ -23,17 +18,10 @@ def get_client():
 
 
 def get_collection():
-    """Return the rules collection (created empty if it doesn't exist)."""
     return get_client().get_or_create_collection(name=COLLECTION_NAME)
 
 
 def build_database(chunks, embeddings, metadata):
-    """(Re)create the collection and insert all chunks with metadata.
-
-    chunks:     list[str]  — chunk text
-    embeddings: list[list[float]]
-    metadata:   list[dict] — source, chunk_number, rule numbers per chunk
-    """
     client = get_client()
     try:
         client.delete_collection(COLLECTION_NAME)
@@ -44,7 +32,6 @@ def build_database(chunks, embeddings, metadata):
 
     chunk_ids = [f"chunk_{index}" for index in range(len(chunks))]
 
-    # ChromaDB caps batch sizes; insert in slices to stay safe.
     batch = 1000
     for start in range(0, len(chunks), batch):
         end = start + batch
@@ -58,7 +45,6 @@ def build_database(chunks, embeddings, metadata):
 
 
 def database_ready():
-    """True if the collection exists and has documents."""
     try:
         return get_collection().count() > 0
     except Exception:

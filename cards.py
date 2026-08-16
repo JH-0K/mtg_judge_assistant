@@ -1,9 +1,3 @@
-"""Card lookup backed by Scryfall bulk data (fully offline).
-
-download_data.py fetches Scryfall's Oracle Cards bulk file once and builds a
-slim index (data/cards_slim.json). Users reference cards in chat with
-[[Card Name]] syntax; fuzzy matching handles small typos.
-"""
 import difflib
 import json
 import re
