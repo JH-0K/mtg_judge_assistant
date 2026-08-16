@@ -1,0 +1,5 @@
+streamlit
+ollama
+chromadb
+sentence-transformers
+requests
